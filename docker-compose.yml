@@ -1,0 +1,42 @@
+services:
+  bot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: auto-add-bot:latest
+    container_name: auto-add-bot
+    restart: unless-stopped
+
+    # Load all secrets from .env (never commit .env to git)
+    env_file: .env
+
+    # Override SESSION_NAME so the session file lives inside the named volume
+    environment:
+      SESSION_NAME: /app/sessions/user_session
+
+    volumes:
+      # Named volume — survives container rebuilds; holds the .session file
+      - sessions:/app/sessions
+
+    # VPS resource caps — adjust to your server tier
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+        reservations:
+          memory: 64M
+
+    # Graceful stop: let async cleanup finish before SIGKILL
+    stop_grace_period: 15s
+
+    # Keep logs manageable on a VPS with limited disk
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+# ── Named volumes ─────────────────────────────────────────────────────────────
+volumes:
+  sessions:
